@@ -2,7 +2,7 @@
  * Tab-title-sync extension — keeps the Orca tab title in sync with the
  * pi session running inside it.
  *
- * - Registers a self-contained free zen provider for summarization.
+ * - Summarizes titles with zai/glm-5.3-flash (already authenticated in pi).
  * - On session start, restores stored titles or renames to "Pi".
  * - On first user message, persists it and asynchronously summarizes a title.
  * - Adds `/spawn` to open a new Orca tab running pi.
@@ -21,36 +21,12 @@ import { summarize, type SummarizeModelCall } from "./summarizer.js";
 import { DEFAULT_TITLE } from "./title.js";
 
 // ---------------------------------------------------------------------------
-// Provider registration (happens in the factory, before handlers fire)
+// Summarizer model (happens in the factory, before handlers fire)
 // ---------------------------------------------------------------------------
 
-const PROVIDER_ID = "pi-orca-zen";
-const MODEL_ID = "deepseek-v4-flash-free";
+const SUMMARIZE_PROVIDER_ID = "zai";
+const SUMMARIZE_MODEL_ID = "glm-5.3-flash";
 const SUMMARIZE_MAX_TOKENS = 80;
-
-function registerZenProvider(pi: ExtensionAPI): void {
-  pi.registerProvider(PROVIDER_ID, {
-    baseUrl: "https://opencode.ai/zen/v1",
-    api: "openai-completions",
-    apiKey: "public",
-    models: [
-      {
-        id: MODEL_ID,
-        name: "DeepSeek V4 Flash Free",
-        reasoning: false,
-        input: ["text"],
-        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-        contextWindow: 200_000,
-        maxTokens: 32000,
-        compat: {
-          supportsStore: false,
-          supportsDeveloperRole: false,
-          maxTokensField: "max_tokens",
-        },
-      },
-    ],
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Real executor — runs shell commands via pi.exec
@@ -71,14 +47,14 @@ function createModelCall(
   ctx: ExtensionContext,
 ): SummarizeModelCall {
   return async (messages) => {
-    const model = ctx.modelRegistry.find(PROVIDER_ID, MODEL_ID);
+    const model = ctx.modelRegistry.find(SUMMARIZE_PROVIDER_ID, SUMMARIZE_MODEL_ID);
     if (!model) {
-      throw new Error(`Model ${PROVIDER_ID}/${MODEL_ID} not found in registry`);
+      throw new Error(`Model ${SUMMARIZE_PROVIDER_ID}/${SUMMARIZE_MODEL_ID} not found in registry`);
     }
 
     const auth = await ctx.modelRegistry.getApiKeyAndHeaders(model);
     if (!auth.ok || !auth.apiKey) {
-      throw new Error(`No auth for ${PROVIDER_ID}/${MODEL_ID}`);
+      throw new Error(`No auth for ${SUMMARIZE_PROVIDER_ID}/${SUMMARIZE_MODEL_ID}`);
     }
 
     const response = await complete(
@@ -127,9 +103,6 @@ async function applyTitle(
 // ---------------------------------------------------------------------------
 
 export default async function (pi: ExtensionAPI) {
-  // Register the provider before any handler can fire.
-  registerZenProvider(pi);
-
   // Initialize store (persistent DB) — async because sql.js loads WASM
   const store = await createTitleStore(resolveDbPath());
 

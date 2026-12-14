@@ -3,7 +3,7 @@
  *
  * The model call abstraction keeps this module decoupled from pi's runtime;
  * the entry point (index.ts) wires the real model call using the
- * registered pi-orca-zen provider.
+ * zai/glm-5.3-flash model.
  */
 
 import { buildPrompt, normalizeTitle } from "./title.js";

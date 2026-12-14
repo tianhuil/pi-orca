@@ -65,8 +65,8 @@ function createFakeCtx(overrides: Record<string, unknown> = {}) {
       getEntries: () => overrides.entries ?? [],
     },
     modelRegistry: {
-      find: () => overrides.model ?? { id: "mimo-v2.5-free", provider: "pi-orca-zen" },
-      getApiKeyAndHeaders: async () => ({ ok: true, apiKey: "public", headers: {}, env: {} }),
+      find: () => overrides.model ?? { id: "glm-5.3-flash", provider: "zai" },
+      getApiKeyAndHeaders: async () => ({ ok: true, apiKey: "test-key", headers: {}, env: {} }),
     },
     ui: {
       notify: vi.fn(),
